@@ -119,3 +119,72 @@ sections.forEach((section) => {
   section.classList.add('reveal');
   revealObserver.observe(section);
 });
+
+
+// =========================================================
+// 5. Contact 폼 유효성 검사
+//    입력/제출(이벤트) → 유효성 상태 변경 → 에러 메시지 표시/숨김(화면)
+// =========================================================
+const contactForm = document.querySelector('.contact-form');
+const formSuccess = document.querySelector('.form-success');
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// 입력칸 하나를 검사해서 에러 메시지를 돌려줌 (문제 없으면 빈 문자열)
+const validateField = (field) => {
+  const { name, value } = field;          // 구조분해 할당
+  const trimmed = value.trim();           // 앞뒤 공백 제거
+
+  if (trimmed === '') {
+    const labels = { name: '이름을', email: '이메일을', message: '메시지를' };
+    return `${labels[name]} 입력해주세요.`;   // 템플릿 리터럴
+  }
+  if (name === 'email' && !EMAIL_PATTERN.test(trimmed)) {
+    return '올바른 이메일 형식이 아닙니다. (예: example@email.com)';
+  }
+  return '';
+};
+
+// 검사 결과(상태)를 화면에 반영
+const showFieldError = (field, message) => {
+  const group = field.closest('.form-group');
+  const errorText = group.querySelector('.error-message');
+
+  errorText.textContent = message;
+  if (message) {
+    group.classList.add('error');
+  } else {
+    group.classList.remove('error');
+  }
+};
+
+const formFields = contactForm.querySelectorAll('input, textarea');
+
+// 입력하는 동안: 해당 칸만 다시 검사해서 에러를 바로 지워줌
+formFields.forEach((field) => {
+  field.addEventListener('input', () => {
+    showFieldError(field, validateField(field));
+    formSuccess.textContent = '';
+  });
+});
+
+// 제출할 때: 모든 칸 검사
+contactForm.addEventListener('submit', (event) => {
+  event.preventDefault();   // 페이지 새로고침(기본 동작) 막기
+
+  let isValid = true;
+  formFields.forEach((field) => {
+    const message = validateField(field);
+    showFieldError(field, message);
+    if (message) isValid = false;
+  });
+
+  if (!isValid) {
+    formSuccess.textContent = '';
+    contactForm.querySelector('.form-group.error input, .form-group.error textarea').focus();
+    return;
+  }
+
+  const name = contactForm.querySelector('#name').value.trim();
+  formSuccess.textContent = `${name}님, 메시지가 전송되었습니다. 감사합니다!`;
+  contactForm.reset();   // 입력칸 비우기
+});
