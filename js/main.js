@@ -188,3 +188,104 @@ contactForm.addEventListener('submit', (event) => {
   formSuccess.textContent = `${name}님, 메시지가 전송되었습니다. 감사합니다!`;
   contactForm.reset();   // 입력칸 비우기
 });
+
+
+// =========================================================
+// 6. GitHub API 연동 (fetch + async/await)
+//    API 호출(이벤트) → 로딩/성공/에러/빈 상태 변경 → Projects 화면 변경
+// =========================================================
+const GITHUB_USERNAME = 'rukimarineo1gi-kangminji';
+const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100`;
+
+const projectStatus = document.querySelector('.project-status');
+const projectList = document.querySelector('.project-list');
+
+// 상태(state): 화면에 무엇을 보여줄지 결정하는 데이터
+const projectState = {
+  status: 'idle',   // 'loading' | 'success' | 'error' | 'empty'
+  repos: [],
+};
+
+// 저장소 설명 등에 <, > 같은 글자가 있어도 HTML로 해석되지 않게 바꿔줌
+const escapeHTML = (text) =>
+  text.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+
+// 저장소 하나 → 카드 HTML 하나 (map에서 사용)
+const createProjectCard = ({ name, description, html_url, stargazers_count, language }) => `
+  <article class="project-card">
+    <h3 class="project-name">${escapeHTML(name)}</h3>
+    <p class="project-desc">${description ? escapeHTML(description) : '설명이 없습니다.'}</p>
+    <p class="project-meta">⭐ ${stargazers_count} · ${language ?? '기타'}</p>
+    <a href="${html_url}" class="project-link" target="_blank" rel="noopener">저장소 보기 →</a>
+  </article>
+`;
+
+// 렌더링: 상태를 보고 화면을 그림 (화면을 바꾸는 곳은 여기 한 곳뿐)
+const renderProjects = () => {
+  const { status, repos } = projectState;
+
+  if (status === 'loading') {
+    projectStatus.innerHTML = `
+      <div class="spinner" aria-hidden="true"></div>
+      <p>프로젝트를 불러오는 중...</p>
+    `;
+    projectList.innerHTML = '';
+    return;
+  }
+
+  if (status === 'error') {
+    projectStatus.innerHTML = `
+      <p class="status-error">프로젝트를 불러올 수 없습니다.</p>
+      <button type="button" class="btn btn-primary retry-btn">다시 시도</button>
+    `;
+    projectList.innerHTML = '';
+    projectStatus.querySelector('.retry-btn').addEventListener('click', loadProjects);
+    return;
+  }
+
+  if (status === 'empty') {
+    projectStatus.innerHTML = '<p>표시할 프로젝트가 없습니다.</p>';
+    projectList.innerHTML = '';
+    return;
+  }
+
+  // success
+  projectStatus.innerHTML = '';
+  projectList.innerHTML = repos.map(createProjectCard).join('');
+};
+
+// 상태를 바꾸고 → 바로 다시 그림
+const setProjectState = (newState) => {
+  Object.assign(projectState, newState);
+  renderProjects();
+};
+
+// 데이터 가져오기
+async function loadProjects() {
+  setProjectState({ status: 'loading' });
+
+  try {
+    const response = await fetch(API_URL);
+
+    // 403(요청 횟수 초과), 404(아이디 없음) 등은 fetch가 실패로 보지 않으므로 직접 확인
+    if (!response.ok) {
+      throw new Error(`GitHub API 오류: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const repos = data.filter((repo) => !repo.fork);   // 남의 저장소를 복사한 것(fork) 제외
+
+    if (repos.length === 0) {
+      setProjectState({ status: 'empty', repos: [] });
+    } else {
+      setProjectState({ status: 'success', repos });
+    }
+  } catch (error) {
+    console.error(error);
+    setProjectState({ status: 'error', repos: [] });
+  }
+}
+
+loadProjects();

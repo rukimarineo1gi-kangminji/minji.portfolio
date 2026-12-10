@@ -71,18 +71,11 @@
     <section id="projects" class="projects">
       <h2 class="section-title">Projects</h2>
 
-      <!-- 로딩/에러/빈 상태 메시지가 표시될 자리 -->
-      <p class="project-status">프로젝트를 불러오는 중...</p>
+     <!-- 로딩/에러/빈 상태가 표시될 자리 (JS가 채움) -->
+      <div class="project-status" aria-live="polite"></div>
 
-      <!-- JS가 카드(<article>)를 만들어 넣을 자리. 아래 예시 카드는 6단계에서 지웁니다. -->
-      <div class="project-list">
-        <article class="project-card">
-          <h3 class="project-name">minji-portfolio</h3>
-          <p class="project-desc">HTML, CSS, JavaScript로 만든 자기소개 웹사이트</p>
-          <p class="project-meta">⭐ 0 · HTML</p>
-          <a href="#" class="project-link">저장소 보기</a>
-        </article>
-      </div>
+      <!-- 성공 시 JS가 GitHub 저장소 카드(<article>)를 만들어 넣을 자리 -->
+      <div class="project-list"></div>
     </section>
 
     <!-- ===================== Contact ===================== -->
