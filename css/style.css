@@ -673,3 +673,15 @@ section {
   border-color: var(--color-primary);
   color: #ffffff;
 }
+
+/*  =========================================================
+보너스과제: 폼 실제 전송 
+ =========================================================*/
+.form-success.form-fail {
+  color: var(--color-error);
+}
+
+.contact-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
