@@ -2,6 +2,7 @@
 
 순수 HTML, CSS, JavaScript만으로 처음부터 만든 반응형 자기소개 웹사이트입니다.
 외부 라이브러리 없이 **"사용자 이벤트 → 상태 변경 → 화면 업데이트"** 흐름을 직접 구현하는 것을 목표로 했습니다.
+필수 요구사항과 **보너스 과제 4개를 모두 구현**했습니다.
 
 - **배포 URL**: https://rukimarineo1gi-kangminji.github.io/minji.portfolio/
 - **저장소 URL**: https://github.com/rukimarineo1gi-kangminji/minji.portfolio
@@ -23,7 +24,7 @@
 | 마크업 | HTML5 (시맨틱 태그) |
 | 스타일 | CSS3 (CSS 변수, Flexbox, Grid, 미디어 쿼리, transition) |
 | 스크립트 | JavaScript ES6+ (DOM 조작, 이벤트, fetch / async-await, Intersection Observer, localStorage) |
-| 외부 API | GitHub REST API (`/users/{id}/repos`) |
+| 외부 API | GitHub REST API (`/users/{id}/repos`), Formspree (문의 메일 전송) |
 | 배포 | GitHub Pages |
 | 개발 도구 | VS Code, Live Server, Git / GitHub, Microsoft Edge·Chrome 개발자 도구 |
 
@@ -38,7 +39,7 @@ minji-portfolio/
 ├── css/
 │   └── style.css         # 전체 스타일, 다크 모드 변수, 반응형
 ├── js/
-│   └── main.js           # 인터랙션, 폼 검사, GitHub API 연동
+│   └── main.js           # 인터랙션, 폼 검사·전송, GitHub API 연동, 필터, 타이핑 효과
 └── images/
     ├── profile.jpg       # About 프로필 사진
     └── screenshots/      # README용 스크린샷
@@ -53,7 +54,7 @@ minji-portfolio/
 | 반응형 웹사이트 | 모바일·태블릿·데스크톱 레이아웃 최적화 | ✅ |
 | 필수 섹션 | Hero, About, Skills, Projects, Contact, Footer | ✅ |
 | 인터랙티브 UI | 다크 모드, 햄버거 메뉴, 부드러운 스크롤, 스크롤 애니메이션 | ✅ |
-| 폼 유효성 검사 | 필수값·이메일 형식 검사, 에러/성공 메시지 | ✅ |
+| 폼 유효성 검사 | 필수값·이메일 형식 검사, 에러/성공 메시지, 실제 메일 전송 | ✅ |
 | 외부 API 연동 | GitHub 저장소 목록을 Projects에 동적 렌더링 | ✅ |
 | 상태 UI | 로딩 / 성공 / 에러 / 빈 상태 표시 | ✅ |
 | 상태 유지 | 다크 모드 설정을 localStorage에 저장 | ✅ |
@@ -109,8 +110,9 @@ minji-portfolio/
 - [x] 템플릿 리터럴로 프로젝트 카드 HTML 동적 생성
 - [x] 구조분해 할당 (`const { scrollY } = window`, `({ name, description, html_url, ... }) =>` 등)
 - [x] `map`: GitHub 데이터를 카드 HTML로 변환
-- [x] `filter`: fork 저장소 제외
+- [x] `filter`: fork 저장소 제외, 선택한 언어의 프로젝트만 표시
 - [x] `forEach`: 메뉴 링크, 폼 필드, 섹션 순회
+- [x] `Array.from`: 타이핑 효과에서 이모지를 깨지지 않게 한 글자씩 분리
 
 ### 7. 비동기 처리 & API 연동
 - [x] `fetch` + `async/await`로 GitHub API 호출
@@ -121,7 +123,8 @@ minji-portfolio/
 - [x] `try/catch` 에러 처리, `response.ok` 확인으로 **403(레이트 리밋)** 등 실패 응답도 에러 상태로 표시
 
 ### 8. 상태 관리 패턴
-- [x] "사용자 이벤트 → 상태 변경 → 화면 업데이트" 흐름 4가지 구현 (아래 표 참고)
+- [x] "사용자 이벤트 → 상태 변경 → 화면 업데이트" 흐름 6가지 구현 (아래 표 참고)
+- [x] 선택 과제인 **예시 4(필터 버튼 클릭 → 필터 상태 변경 → 프로젝트 목록 변경)**까지 구현
 
 ### 9. 배포
 - [x] GitHub Pages 배포, 배포 URL에서 모든 기능 동작 확인
@@ -148,8 +151,10 @@ minji-portfolio/
 | 2 | 페이지 로드 / 다시 시도 클릭 | `projectState.status` (loading → success / error / empty) | `renderProjects()`가 Projects 섹션을 다시 그림 |
 | 3 | 폼 입력 / 제출 | 각 입력 필드의 유효성 결과 | 에러 메시지·빨간 테두리 표시/숨김, 성공 메시지 표시 |
 | 4 | 햄버거 버튼 클릭 | 메뉴 열림 여부 (`.active`) | 모바일 메뉴 표시/숨김, 아이콘 ☰ ↔ ✕ |
+| 5 | 필터 버튼 클릭 | `projectState.filter` ('all' / 'HTML' / 'CSS' / 'Python' …) | 선택한 언어의 프로젝트만 다시 그림, 선택된 버튼 강조 |
+| 6 | 문의 폼 보내기 클릭 | 전송 중 → 성공 / 실패 | 버튼 잠금 + "전송 중...", 성공·실패 메시지 표시 |
 
-특히 GitHub API 부분은 **상태 객체(`projectState`)를 바꾸면 렌더 함수 하나가 화면을 다시 그리는** 구조로 작성해, 다음 미션인 React의 상태-렌더링 흐름과 같은 방식을 미리 연습했습니다.
+특히 GitHub API와 필터 부분은 **상태 객체(`projectState`)를 바꾸면 렌더 함수 하나가 화면을 다시 그리는** 구조로 작성해, 다음 미션인 React의 상태-렌더링 흐름과 같은 방식을 미리 연습했습니다.
 
 <br>
 
@@ -170,25 +175,44 @@ minji-portfolio/
 ### 4. 화살표 함수, 구조분해 할당, 배열 메서드
 - **화살표 함수**: 이벤트 리스너, `map`/`forEach` 콜백처럼 짧은 함수를 간결하게 작성
 - **구조분해 할당**: 저장소 객체에서 필요한 값(`name`, `description` 등)만 바로 꺼내 사용
-- **map**: 저장소 배열 → 카드 HTML 배열로 변환 / **filter**: 조건에 맞는 저장소만 남김 / **forEach**: 여러 요소에 같은 이벤트 연결
+- **map**: 저장소 배열 → 카드 HTML 배열로 변환 / **filter**: fork 제외, 선택한 언어의 저장소만 남김 / **forEach**: 여러 요소에 같은 이벤트 연결
 
 ### 5. fetch와 async/await, 상태별 UI
 - `async/await`로 "응답이 올 때까지 기다렸다가 다음 줄 실행"을 순서대로 작성했습니다.
 - 요청 전 **로딩**, 데이터가 있으면 **성공**, 배열이 비었으면 **빈 상태**, 네트워크 오류나 403·404 응답이면 `catch`에서 **에러** 상태로 바꾸고, 상태에 맞는 화면을 그립니다.
 
 ### 6. 이벤트 → 상태 변경 → DOM 업데이트
-- 위 **상태 → 렌더링 흐름** 표의 4가지 기능이 모두 같은 패턴으로 동작합니다.
+- 위 **상태 → 렌더링 흐름** 표의 6가지 기능이 모두 같은 패턴으로 동작합니다.
 
 <br>
 
-## ⭐ 보너스 과제
+## ⭐ 보너스 과제 (4/4 완료)
 
-| 보너스 | 내용 | 상태 |
+| 보너스 | 구현 내용 | 상태 |
 |---|---|:---:|
-| 시스템 다크 모드 감지 | `prefers-color-scheme`으로 첫 방문 시 시스템 설정 반영 (저장된 설정이 있으면 우선) | ✅ |
-| 타이핑 효과 | Hero 섹션 한 글자씩 나타나는 효과 | ⬜ 예정 |
-| 프로젝트 필터링 | 언어별 필터 버튼 (`array.filter()`) | ⬜ 예정 |
-| 폼 실제 전송 | Formspree / EmailJS 연동 | ⬜ 예정 |
+| 프로젝트 필터링 | 저장소 언어로 필터 버튼 자동 생성, `array.filter()`로 선택한 언어만 표시 | ✅ |
+| 타이핑 효과 | Hero 소개 문장이 한 글자씩 나타나고 커서가 깜빡임 | ✅ |
+| 폼 실제 전송 | Formspree 연동으로 문의 내용을 실제 이메일로 전송 | ✅ |
+| 시스템 다크 모드 감지 | `prefers-color-scheme`으로 첫 방문 시 시스템 설정 반영 | ✅ |
+
+### 1. 프로젝트 필터링
+- GitHub가 판단한 저장소별 **대표 언어**를 모아 `[전체] [CSS] [Python] [HTML]` 버튼을 자동으로 만듭니다. 새 언어의 저장소가 생기면 버튼도 자동으로 추가됩니다.
+- 버튼 클릭 → `projectState.filter` 변경 → `renderProjects()`에서 `repos.filter()`로 해당 언어만 골라 다시 그립니다.
+- 버튼은 다시 그려질 때마다 새로 만들어지므로, 부모 요소(`.project-filters`)에 이벤트를 한 번만 연결하는 **이벤트 위임** 방식을 사용했습니다.
+- 저장소의 대표 언어는 GitHub가 **코드 양이 가장 많은 언어**로 정하므로, 이 포트폴리오는 CSS로 분류됩니다.
+
+### 2. 타이핑 효과
+- 원래 문장을 저장해 두고 화면을 비운 뒤, `setTimeout`으로 0.1초마다 한 글자씩 덧붙입니다.
+- 이모지는 내부적으로 두 칸을 차지해 한 칸씩 쓰면 잠깐 `�`로 보이는 문제가 있어, `Array.from()`으로 **이모지도 한 글자로** 나눠 처리했습니다.
+- 커서는 CSS `::after`와 `@keyframes` 애니메이션으로 깜빡이게 만들었습니다.
+
+### 3. 폼 실제 전송 (Formspree)
+- 유효성 검사를 통과하면 `fetch`의 **POST** 요청과 `FormData`로 Formspree에 전송합니다.
+- 전송 중에는 버튼을 잠그고(`disabled`) "전송 중..."을 표시해 중복 제출을 막고, 성공·실패 메시지를 구분해 보여줍니다.
+- `try / catch / finally`로 성공·실패와 관계없이 버튼을 원래 상태로 되돌립니다.
+
+### 4. 시스템 다크 모드 감지
+- 저장된 테마가 있으면 그 설정을, 없으면 `window.matchMedia('(prefers-color-scheme: dark)')`로 시스템 설정을 따릅니다.
 
 <br>
 
@@ -221,3 +245,7 @@ minji-portfolio/
 | Live Server 자동 새로고침이 동작하지 않음 | HTML에 `<body>` 태그가 없어 새로고침 스크립트가 삽입되지 않음 | HTML 기본 골격(`!` + Tab)으로 작성 |
 | 전체 페이지 스크린샷에서 섹션이 비어 보임 | 스크롤 애니메이션 때문에 아직 화면에 들어오지 않은 섹션이 투명 상태 | 페이지 끝까지 스크롤해 모든 섹션을 표시한 뒤 캡처 |
 | 콘솔에 `favicon.ico 404` 표시 | 브라우저가 도메인 루트에서 파비콘을 자동으로 찾음 | `<link rel="icon">`으로 파비콘 지정 (루트 요청 기록은 기능에 영향 없음) |
+| 타이핑 효과에서 이모지가 잠깐 `�`로 보임 | 이모지는 두 칸을 차지하는데 한 칸씩 잘라서 출력함 | `Array.from()`으로 이모지를 한 글자 단위로 분리 |
+| 공용 PC에서 커밋 작성자가 다른 사람으로 기록됨 | PC 전체 설정(`--global`)이 다른 사용자 정보로 되어 있었음 | 이 저장소에만 `git config user.name / user.email` 등록 후 `--amend --reset-author`로 수정 |
+| 공용 PC에서 `git push` 시 403 오류 | 저장된 GitHub 로그인 정보가 다른 사용자 계정이었음 | 원격 주소에 내 아이디를 붙여 계정을 분리하고, 작업 후 자격 증명 제거 |
+| 필터를 중복 선택·전체 언어 기준으로 확장 검토 | 저장소마다 언어 목록을 따로 요청해야 해 API 요청이 5배로 증가 | 과제 범위와 레이트 리밋을 고려해 **대표 언어 기준 단일 선택**으로 결정 |
