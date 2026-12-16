@@ -11,9 +11,18 @@
 
 ## 📸 스크린샷
 
-| 데스크톱 | 모바일 | 다크 모드 |
-|:---:|:---:|:---:|
-| ![데스크톱 화면](images/screenshots/desktop.png) | ![모바일 화면](images/screenshots/mobile.png) | ![다크 모드 화면](images/screenshots/dark.png) |
+<table>
+  <tr>
+    <th>데스크톱</th>
+    <th>모바일</th>
+    <th>다크 모드</th>
+  </tr>
+  <tr>
+    <td><img src="images/screenshots/desktop.png" alt="데스크톱 화면" width="260"></td>
+    <td><img src="images/screenshots/mobile.png" alt="모바일 화면" width="260"></td>
+    <td><img src="images/screenshots/dark.png" alt="다크 모드 화면" width="260"></td>
+  </tr>
+</table>
 
 <br>
 
