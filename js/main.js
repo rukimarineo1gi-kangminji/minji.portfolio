@@ -191,19 +191,22 @@ contactForm.addEventListener('submit', (event) => {
 
 
 // =========================================================
-// 6. GitHub API 연동 (fetch + async/await)
-//    API 호출(이벤트) → 로딩/성공/에러/빈 상태 변경 → Projects 화면 변경
+// 6. GitHub API 연동 (fetch + async/await) + 보너스: 언어별 필터
+//    API 호출 → 로딩/성공/에러/빈 상태 변경 → Projects 화면 변경
+//    필터 버튼 클릭 → filter 상태 변경 → 프로젝트 목록 변경
 // =========================================================
 const GITHUB_USERNAME = 'rukimarineo1gi-kangminji';
 const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100`;
 
 const projectStatus = document.querySelector('.project-status');
+const projectFilters = document.querySelector('.project-filters');
 const projectList = document.querySelector('.project-list');
 
 // 상태(state): 화면에 무엇을 보여줄지 결정하는 데이터
 const projectState = {
   status: 'idle',   // 'loading' | 'success' | 'error' | 'empty'
   repos: [],
+  filter: 'all',    // 'all' 또는 언어 이름 (예: 'HTML', 'Python')
 };
 
 // 저장소 설명 등에 <, > 같은 글자가 있어도 HTML로 해석되지 않게 바꿔줌
@@ -212,25 +215,49 @@ const escapeHTML = (text) =>
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[char]);
 
+// 언어가 없는 저장소는 '기타'로 취급
+const getLanguage = (repo) => repo.language ?? '기타';
+
 // 저장소 하나 → 카드 HTML 하나 (map에서 사용)
-const createProjectCard = ({ name, description, html_url, stargazers_count, language }) => `
-  <article class="project-card">
-    <h3 class="project-name">${escapeHTML(name)}</h3>
-    <p class="project-desc">${description ? escapeHTML(description) : '설명이 없습니다.'}</p>
-    <p class="project-meta">⭐ ${stargazers_count} · ${language ?? '기타'}</p>
-    <a href="${html_url}" class="project-link" target="_blank" rel="noopener">저장소 보기 →</a>
-  </article>
-`;
+const createProjectCard = (repo) => {
+  const { name, description, html_url, stargazers_count } = repo;
+  return `
+    <article class="project-card">
+      <h3 class="project-name">${escapeHTML(name)}</h3>
+      <p class="project-desc">${description ? escapeHTML(description) : '설명이 없습니다.'}</p>
+      <p class="project-meta">⭐ ${stargazers_count} · ${getLanguage(repo)}</p>
+      <a href="${html_url}" class="project-link" target="_blank" rel="noopener">저장소 보기 →</a>
+    </article>
+  `;
+};
+
+// 필터 버튼 그리기: 저장소들의 언어 목록으로 버튼을 만듦
+const renderFilters = () => {
+  const { repos, filter } = projectState;
+  const languages = [...new Set(repos.map(getLanguage))];   // 중복 제거
+  const options = ['all', ...languages];
+
+  projectFilters.innerHTML = options
+    .map((option) => `
+      <button type="button"
+        class="filter-btn ${option === filter ? 'active' : ''}"
+        data-filter="${option}">
+        ${option === 'all' ? '전체' : option}
+      </button>
+    `)
+    .join('');
+};
 
 // 렌더링: 상태를 보고 화면을 그림 (화면을 바꾸는 곳은 여기 한 곳뿐)
 const renderProjects = () => {
-  const { status, repos } = projectState;
+  const { status, repos, filter } = projectState;
 
   if (status === 'loading') {
     projectStatus.innerHTML = `
       <div class="spinner" aria-hidden="true"></div>
       <p>프로젝트를 불러오는 중...</p>
     `;
+    projectFilters.innerHTML = '';
     projectList.innerHTML = '';
     return;
   }
@@ -240,6 +267,7 @@ const renderProjects = () => {
       <p class="status-error">프로젝트를 불러올 수 없습니다.</p>
       <button type="button" class="btn btn-primary retry-btn">다시 시도</button>
     `;
+    projectFilters.innerHTML = '';
     projectList.innerHTML = '';
     projectStatus.querySelector('.retry-btn').addEventListener('click', loadProjects);
     return;
@@ -247,13 +275,18 @@ const renderProjects = () => {
 
   if (status === 'empty') {
     projectStatus.innerHTML = '<p>표시할 프로젝트가 없습니다.</p>';
+    projectFilters.innerHTML = '';
     projectList.innerHTML = '';
     return;
   }
 
-  // success
+  // success: 필터 상태에 맞는 저장소만 골라서 그림
+  const visibleRepos =
+    filter === 'all' ? repos : repos.filter((repo) => getLanguage(repo) === filter);
+
   projectStatus.innerHTML = '';
-  projectList.innerHTML = repos.map(createProjectCard).join('');
+  renderFilters();
+  projectList.innerHTML = visibleRepos.map(createProjectCard).join('');
 };
 
 // 상태를 바꾸고 → 바로 다시 그림
@@ -261,6 +294,14 @@ const setProjectState = (newState) => {
   Object.assign(projectState, newState);
   renderProjects();
 };
+
+// 필터 버튼 클릭 (버튼이 다시 그려져도 동작하도록 부모 상자에 한 번만 연결)
+projectFilters.addEventListener('click', (event) => {
+  const button = event.target.closest('.filter-btn');
+  if (!button) return;   // 버튼이 아닌 곳을 클릭했으면 무시
+
+  setProjectState({ filter: button.dataset.filter });
+});
 
 // 데이터 가져오기
 async function loadProjects() {
@@ -278,13 +319,13 @@ async function loadProjects() {
     const repos = data.filter((repo) => !repo.fork);   // 남의 저장소를 복사한 것(fork) 제외
 
     if (repos.length === 0) {
-      setProjectState({ status: 'empty', repos: [] });
+      setProjectState({ status: 'empty', repos: [], filter: 'all' });
     } else {
-      setProjectState({ status: 'success', repos });
+      setProjectState({ status: 'success', repos, filter: 'all' });
     }
   } catch (error) {
     console.error(error);
-    setProjectState({ status: 'error', repos: [] });
+    setProjectState({ status: 'error', repos: [], filter: 'all' });
   }
 }
 
@@ -304,8 +345,8 @@ let index = 0;                           // 지금 몇 번째 글자를 쓸 차�
 const typeNextChar = () => {
   if (index < chars.length) {
     typingEl.textContent += chars[index];   // 한 글자 덧붙이기
-    index++;                                    // 다음 글자로
-    setTimeout(typeNextChar, 100);             // 0.1초 후 다시 실행
+    index++;                                 // 다음 글자로
+    setTimeout(typeNextChar, 100);          // 0.1초 후 다시 실행
   }
 };
 
