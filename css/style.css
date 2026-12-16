@@ -626,3 +626,18 @@ section {
   color: var(--color-error);
   font-weight: 600;
 }
+
+/* =========================================================
+보너스과제: 타이핑 효과 커서 
+=========================================================*/
+.typing::after {
+  content: '|';
+  margin-left: 2px;
+  animation: blink 0.8s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}

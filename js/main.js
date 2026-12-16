@@ -289,3 +289,24 @@ async function loadProjects() {
 }
 
 loadProjects();
+
+
+// =========================================================
+// 7. 보너스: 타이핑 효과
+// =========================================================
+const typingEl = document.querySelector('.typing');
+const fullText = typingEl.textContent;   // 원래 문장을 기억해두기
+const chars = Array.from(fullText);      // 이모지도 한 글자로 나누기
+typingEl.textContent = '';               // 화면의 문장은 비우기
+
+let index = 0;                           // 지금 몇 번째 글자를 쓸 차례인지
+
+const typeNextChar = () => {
+  if (index < chars.length) {
+    typingEl.textContent += chars[index];   // 한 글자 덧붙이기
+    index++;                                    // 다음 글자로
+    setTimeout(typeNextChar, 100);             // 0.1초 후 다시 실행
+  }
+};
+
+typeNextChar();
